@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shade Match Dashboard | RK KNIT FAB</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app" class="app-container">
+        <div class="sticky-header">
+            <header>
+                <div class="logo-section">
+                    <img src="images/generate_this_exact_202603191627.png" alt="RK KNIT FAB Logo" class="logo-image">
+                    <div class="logo-text">RK KNIT FAB</div>
+                    <div class="tagline">Engineered Knits, Trusted Quality</div>
+                </div>
+            </header>
+
+            <section class="search-section">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Search across all lots..." oninput="applyFilters()">
+                    <div class="search-icon">🔍</div>
+                </div>
+            </section>
+
+            <!-- Filter Chips -->
+            <div class="chips-row">
+                <div class="filter-chip" id="partyChip" onclick="toggleDropdown('partyMenu', event)">
+                    <span>Party</span> <span style="font-size: 10px;">▼</span>
+                    <div id="partyMenu" class="dropdown-menu hidden"></div>
+                </div>
+                <div class="filter-chip" id="dyeingChip" onclick="toggleDropdown('dyeingMenu', event)">
+                    <span>Dyeing House</span> <span style="font-size: 10px;">▼</span>
+                    <div id="dyeingMenu" class="dropdown-menu hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Filter Status -->
+        <div id="filterInfoBar" class="filter-info-bar hidden">
+            <!-- Filter badges will appear here -->
+        </div>
+
+        <main id="mainContent">
+            <div id="loader" class="loader-container">
+                <div class="spinner"></div>
+                <p>Connecting to Sheets...</p>
+            </div>
+            
+            <div id="lotList" class="lot-list">
+                <!-- Cards will be injected here via script.js -->
+            </div>
+
+            <div id="emptyState" class="empty-state hidden">
+                <div style="font-size: 64px; margin-bottom: 20px;">✅</div>
+                <h3>Dashboard Clear</h3>
+                <p>No lots pending for current filters.</p>
+            </div>
+        </main>
+
+        <footer>
+            <button class="refresh-btn" onclick="loadLots()">
+                <span>🔄</span> RELOAD DATA
+            </button>
+        </footer>
+    </div>
+
+    <!-- Feedback Toasts -->
+    <div id="toast" class="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
