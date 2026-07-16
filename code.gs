@@ -37,27 +37,51 @@ function fetchLots() {
       const data = sheet.getDataRange().getValues();
       let headerRow, headerIndex = -1;
 
-      // Find header row in this sheet
+      // Find header row in this sheet (case-insensitive search for "lot no")
       for (let i = 0; i < Math.min(data.length, 15); i++) {
-        if (data[i].includes("Lot No.")) {
+        const hasLotNo = data[i].some(cell => {
+          const val = String(cell).toLowerCase().trim();
+          return val === "lot no" || val === "lot no.";
+        });
+        if (hasLotNo) {
           headerRow = data[i];
           headerIndex = i;
           break;
         }
       }
 
-      if (headerIndex === -1) continue; // Skip sheets without "Lot No."
+      if (headerIndex === -1) continue; // Skip sheets without "lot no"
+
+      // Helper to find header index case-insensitively
+      const findHeaderIndex = (keywords, fallback) => {
+        const idx = headerRow.findIndex(cell => {
+          const val = String(cell).toLowerCase().trim();
+          return keywords.some(kw => val === kw || val.includes(kw));
+        });
+        return idx !== -1 ? idx : fallback;
+      };
+
+      // Identify status columns (there are multiple columns named "Status")
+      const statusCols = [];
+      headerRow.forEach((cell, idx) => {
+        if (String(cell).toLowerCase().trim() === "status") {
+          statusCols.push(idx);
+        }
+      });
+
+      const receivedStatusCol = statusCols.length >= 1 ? statusCols[0] : 20; // First Status column (Dyeing)
+      const shadeStatusCol = statusCols.length >= 2 ? statusCols[1] : 24;    // Second Status column (Shade Match)
 
       const colMap = {
-        lotNo: headerRow.indexOf("Lot No."),
-        item: headerRow.indexOf("Item"),
-        color: headerRow.indexOf("Color"),
-        party: headerRow.indexOf("Party Name"),
-        dyeingHouse: headerRow.indexOf("Dyeing house"),
-        roll: headerRow.indexOf("Roll"),
-        weight: headerRow.indexOf("Weight"),
-        receivedStatus: 20, // Column U
-        shadeStatus: 24     // Column Y
+        lotNo: findHeaderIndex(["lot no", "lot no.", "lotno"], 1),
+        item: findHeaderIndex(["item"], 3),
+        color: findHeaderIndex(["color"], 4),
+        party: findHeaderIndex(["party name", "party"], 6),
+        dyeingHouse: findHeaderIndex(["dyeing house", "dyeing"], 8),
+        roll: findHeaderIndex(["roll"], 2),
+        weight: findHeaderIndex(["weight"], 5),
+        receivedStatus: receivedStatusCol,
+        shadeStatus: shadeStatusCol
       };
 
       const rows = data.slice(headerIndex + 1);
@@ -100,8 +124,35 @@ function markShadeMatch(rowIndex, status, sheetName) {
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet) throw new Error("Could not find sheet: " + sheetName);
     
-    // Column Y is 25th column (1-indexed)
-    sheet.getRange(rowIndex, 25).setValue(status.toLowerCase());
+    // Find header row to dynamically locate the Shade Match column
+    const data = sheet.getDataRange().getValues();
+    let headerRow, headerIndex = -1;
+    for (let i = 0; i < Math.min(data.length, 15); i++) {
+      const hasLotNo = data[i].some(cell => {
+        const val = String(cell).toLowerCase().trim();
+        return val === "lot no" || val === "lot no.";
+      });
+      if (hasLotNo) {
+        headerRow = data[i];
+        headerIndex = i;
+        break;
+      }
+    }
+    
+    let shadeColumnIndex = 25; // Fallback to column Y (25th column, 1-indexed)
+    if (headerIndex !== -1) {
+      const statusCols = [];
+      headerRow.forEach((cell, idx) => {
+        if (String(cell).toLowerCase().trim() === "status") {
+          statusCols.push(idx);
+        }
+      });
+      if (statusCols.length >= 2) {
+        shadeColumnIndex = statusCols[1] + 1; // Convert to 1-indexed
+      }
+    }
+    
+    sheet.getRange(rowIndex, shadeColumnIndex).setValue(status.toLowerCase());
     return { success: true };
   } catch (e) {
     return { success: false, error: e.toString() };

@@ -1,5 +1,5 @@
 // CONFIGURATION
-const API_URL = 'https://script.google.com/macros/s/AKfycbzyknwL450OSydt-WQJ5elL1ntG_rgtt4qNUCJAdco3z8dEYf81--Uq3gjjp5u8pA1nfA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzckPPGjDo9sll1Y1QOLk7OyY3zFtm6QJ5Q9D6C9UAaCcwlGVGKCtqLg5IYjaFqvLz5BQ/exec';
 
 let allLots = [];
 let activeFilters = {
@@ -11,7 +11,7 @@ let activeFilters = {
 
 document.addEventListener('DOMContentLoaded', () => {
     loadLots();
-    
+
     // Close dropdowns when clicking outside
     window.addEventListener('click', (e) => {
         if (!e.target.closest('.filter-chip')) {
@@ -25,7 +25,7 @@ async function loadLots() {
     try {
         const response = await fetch(API_URL);
         const result = await response.json();
-        
+
         if (result.success) {
             // "Latest First" - Reverse the array since latest are at bottom
             allLots = result.data.reverse();
@@ -52,7 +52,7 @@ function populateDropdowns() {
 function renderDropdown(id, items, type) {
     const menu = document.getElementById(id);
     menu.innerHTML = '<div class="dropdown-item" onclick="setFilter(\'' + type + '\', null)">All</div>';
-    
+
     items.forEach(item => {
         const div = document.createElement('div');
         div.className = 'dropdown-item';
@@ -95,16 +95,16 @@ function applyFilters() {
             lot.weight,
             lot.sheetName
         ];
-        
+
         const searchPool = searchableFields
             .map(field => String(field || '').toLowerCase())
             .join(' | '); // Use a separator for clarity
-        
+
         const matchesSearch = !searchQuery || searchQuery.split(' ').every(term => searchPool.includes(term));
         const matchesItem = !activeFilters.item || lot.item === activeFilters.item;
         const matchesParty = !activeFilters.party || lot.party === activeFilters.party;
         const matchesDyeing = !activeFilters.dyeingHouse || lot.dyeingHouse === activeFilters.dyeingHouse;
-        
+
         return matchesSearch && matchesItem && matchesParty && matchesDyeing;
     });
 
@@ -115,16 +115,16 @@ function applyFilters() {
 function renderLots(lots) {
     const lotList = document.getElementById('lotList');
     const emptyState = document.getElementById('emptyState');
-    
+
     lotList.innerHTML = '';
-    
+
     if (!lots || lots.length === 0) {
         emptyState.classList.remove('hidden');
         return;
     }
-    
+
     emptyState.classList.add('hidden');
-    
+
     lots.forEach(lot => {
         const card = createCard(lot);
         lotList.appendChild(card);
@@ -135,7 +135,7 @@ function createCard(lot) {
     const div = document.createElement('div');
     div.className = 'lot-card';
     div.id = `lot-${lot.rowIndex}`;
-    
+
     div.innerHTML = `
         <div class="card-top">
             <div class="lot-no-row">
@@ -184,11 +184,11 @@ function createCard(lot) {
 
 function setFilter(type, value) {
     activeFilters[type] = value;
-    
+
     // Update chip active state
     if (type === 'party') document.getElementById('partyChip').classList.toggle('active', !!value);
     if (type === 'dyeingHouse') document.getElementById('dyeingChip').classList.toggle('active', !!value);
-    
+
     applyFilters();
 }
 
@@ -210,7 +210,7 @@ function clearAllFilters() {
 function updateFilterUI() {
     const bar = document.getElementById('filterInfoBar');
     bar.innerHTML = '';
-    
+
     let hasActive = false;
     ['item', 'party', 'dyeingHouse'].forEach(type => {
         if (activeFilters[type]) {
@@ -226,7 +226,7 @@ function updateFilterUI() {
             bar.appendChild(badge);
         }
     });
-    
+
     if (hasActive) {
         const clearBtn = document.createElement('div');
         clearBtn.className = 'clear-all-btn';
@@ -242,15 +242,15 @@ function updateFilterUI() {
 async function updateStatus(rowIndex, status, sheetName) {
     const actionContainer = document.getElementById(`actions-${rowIndex}`);
     const card = document.getElementById(`lot-${rowIndex}`);
-    
+
     actionContainer.style.opacity = '0.3';
     actionContainer.style.pointerEvents = 'none';
-    
+
     try {
         const updateUrl = `${API_URL}?action=update&rowIndex=${rowIndex}&status=${status}&sheet=${encodeURIComponent(sheetName)}`;
         const response = await fetch(updateUrl);
         const result = await response.json();
-        
+
         if (result.success) {
             showToast(`Marked as ${status.toUpperCase()}`);
             card.style.transform = 'scale(0.8)';
