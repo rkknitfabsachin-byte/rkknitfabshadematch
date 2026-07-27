@@ -32,7 +32,7 @@ async function loadLots() {
             populateDropdowns();
             applyFilters();
         } else {
-            handleError(result.error);
+            handleError(result.error || 'Failed to load data from server');
         }
     } catch (err) {
         handleError('Failed to fetch data. Check API_URL and Network Connection.');
@@ -51,7 +51,13 @@ function populateDropdowns() {
 
 function renderDropdown(id, items, type) {
     const menu = document.getElementById(id);
-    menu.innerHTML = '<div class="dropdown-item" onclick="setFilter(\'' + type + '\', null)">All</div>';
+    menu.innerHTML = '';
+    
+    const allDiv = document.createElement('div');
+    allDiv.className = 'dropdown-item';
+    allDiv.innerText = 'All';
+    allDiv.onclick = () => setFilter(type, null);
+    menu.appendChild(allDiv);
 
     items.forEach(item => {
         const div = document.createElement('div');
@@ -98,7 +104,7 @@ function applyFilters() {
 
         const searchPool = searchableFields
             .map(field => String(field || '').toLowerCase())
-            .join(' | '); // Use a separator for clarity
+            .join(' | ');
 
         const matchesSearch = !searchQuery || searchQuery.split(' ').every(term => searchPool.includes(term));
         const matchesItem = !activeFilters.item || lot.item === activeFilters.item;
@@ -131,22 +137,36 @@ function renderLots(lots) {
     });
 }
 
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
 function createCard(lot) {
     const div = document.createElement('div');
     div.className = 'lot-card';
     div.id = `lot-${lot.rowIndex}`;
 
+    const partyEsc = escapeHtml(lot.party);
+    const dyeingEsc = escapeHtml(lot.dyeingHouse);
+    const itemEsc = escapeHtml(lot.item);
+
     div.innerHTML = `
         <div class="card-top">
             <div class="lot-no-row">
-                <span class="lot-no">#${lot.lotNo}</span>
+                <span class="lot-no">#${escapeHtml(lot.lotNo)}</span>
             </div>
             <div class="badges-row">
-                <span class="badge badge-party" onclick="setFilter('party', '${lot.party}')">
-                    👤 ${lot.party || 'N/A'}
+                <span class="badge badge-party" id="party-badge-${lot.rowIndex}">
+                    👤 ${partyEsc || 'N/A'}
                 </span>
-                <span class="badge badge-dyeing" onclick="setFilter('dyeingHouse', '${lot.dyeingHouse}')">
-                    🏭 ${lot.dyeingHouse || 'N/A'}
+                <span class="badge badge-dyeing" id="dyeing-badge-${lot.rowIndex}">
+                    🏭 ${dyeingEsc || 'N/A'}
                 </span>
             </div>
         </div>
@@ -154,31 +174,39 @@ function createCard(lot) {
         <div class="card-body">
             <div class="info-group">
                 <label>Item</label>
-                <span class="clickable" onclick="setFilter('item', '${lot.item}')">${lot.item || '-'}</span>
+                <span class="clickable" id="item-link-${lot.rowIndex}">${itemEsc || '-'}</span>
             </div>
             <div class="info-group">
                 <label>Color</label>
-                <span>${lot.color || '-'}</span>
+                <span>${escapeHtml(lot.color) || '-'}</span>
             </div>
             <div class="info-group">
                 <label>Roll</label>
-                <span>${lot.roll || '-'}</span>
+                <span>${escapeHtml(lot.roll) || '-'}</span>
             </div>
             <div class="info-group">
                 <label>Weight</label>
-                <span>${lot.weight || '-'} kg</span>
+                <span>${escapeHtml(lot.weight) || '-'} kg</span>
             </div>
         </div>
         
         <div class="card-footer" id="actions-${lot.rowIndex}">
-            <button class="btn btn-pass" onclick="updateStatus(${lot.rowIndex}, 'pass', '${lot.sheetName}')">
+            <button class="btn btn-pass" id="pass-btn-${lot.rowIndex}">
                 ✅ PASS
             </button>
-            <button class="btn btn-fail" onclick="updateStatus(${lot.rowIndex}, 'fail', '${lot.sheetName}')">
+            <button class="btn btn-fail" id="fail-btn-${lot.rowIndex}">
                 ❌ FAIL
             </button>
         </div>
     `;
+
+    // Attach event listeners safely without inline string interpolation bugs
+    div.querySelector(`#party-badge-${lot.rowIndex}`).onclick = () => setFilter('party', lot.party);
+    div.querySelector(`#dyeing-badge-${lot.rowIndex}`).onclick = () => setFilter('dyeingHouse', lot.dyeingHouse);
+    div.querySelector(`#item-link-${lot.rowIndex}`).onclick = () => setFilter('item', lot.item);
+    div.querySelector(`#pass-btn-${lot.rowIndex}`).onclick = () => updateStatus(lot.rowIndex, 'pass', lot.sheetName);
+    div.querySelector(`#fail-btn-${lot.rowIndex}`).onclick = () => updateStatus(lot.rowIndex, 'fail', lot.sheetName);
+
     return div;
 }
 
@@ -219,10 +247,11 @@ function updateFilterUI() {
             badge.className = 'active-filter-badge';
             const label = type === 'dyeingHouse' ? 'Dyeing' : type.charAt(0).toUpperCase() + type.slice(1);
             badge.innerHTML = `
-                <span style="opacity: 0.7; font-size: 10px;">${label}:</span>
-                <span>${activeFilters[type]}</span>
-                <span style="font-weight: 800; cursor: pointer; margin-left: 4px;" onclick="clearFilter('${type}')">✕</span>
+                <span style="opacity: 0.7; font-size: 10px;">${escapeHtml(label)}:</span>
+                <span>${escapeHtml(activeFilters[type])}</span>
+                <span style="font-weight: 800; cursor: pointer; margin-left: 4px;" class="remove-filter-btn">✕</span>
             `;
+            badge.querySelector('.remove-filter-btn').onclick = () => clearFilter(type);
             bar.appendChild(badge);
         }
     });
@@ -243,29 +272,35 @@ async function updateStatus(rowIndex, status, sheetName) {
     const actionContainer = document.getElementById(`actions-${rowIndex}`);
     const card = document.getElementById(`lot-${rowIndex}`);
 
-    actionContainer.style.opacity = '0.3';
-    actionContainer.style.pointerEvents = 'none';
+    if (actionContainer) {
+        actionContainer.style.opacity = '0.3';
+        actionContainer.style.pointerEvents = 'none';
+    }
 
     try {
-        const updateUrl = `${API_URL}?action=update&rowIndex=${rowIndex}&status=${status}&sheet=${encodeURIComponent(sheetName)}`;
+        const updateUrl = `${API_URL}?action=update&rowIndex=${encodeURIComponent(rowIndex)}&status=${encodeURIComponent(status)}&sheet=${encodeURIComponent(sheetName)}`;
         const response = await fetch(updateUrl);
         const result = await response.json();
 
         if (result.success) {
             showToast(`Marked as ${status.toUpperCase()}`);
-            card.style.transform = 'scale(0.8)';
-            card.style.opacity = '0';
+            if (card) {
+                card.style.transform = 'scale(0.8)';
+                card.style.opacity = '0';
+            }
             setTimeout(() => {
                 allLots = allLots.filter(l => !(l.rowIndex === rowIndex && l.sheetName === sheetName));
                 applyFilters();
             }, 300);
         } else {
-            throw new Error(result.error);
+            throw new Error(result.error || 'Server reported failure during update');
         }
     } catch (err) {
         handleError(err.message);
-        actionContainer.style.opacity = '1';
-        actionContainer.style.pointerEvents = 'auto';
+        if (actionContainer) {
+            actionContainer.style.opacity = '1';
+            actionContainer.style.pointerEvents = 'auto';
+        }
     }
 }
 
