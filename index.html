@@ -4,74 +4,101 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Shade Match Dashboard | RK KNIT FAB</title>
-    <!-- Favicon fix -->
+    <!-- Favicon inline data URI -->
     <link rel="icon" href="data:,">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app" class="app-container">
-        <div class="sticky-header">
-            <header>
-                <div class="logo-section">
-                    <img src="images/generate_this_exact_202603191627.png" alt="RK KNIT FAB Logo" class="logo-image">
-                    <div class="logo-text">RK KNIT FAB</div>
-                    <div class="tagline">Engineered Knits, Trusted Quality</div>
+        <!-- Sticky Header Section -->
+        <header class="header-sticky">
+            <div class="brand-row">
+                <div class="brand-logo-wrapper">
+                    <img src="images/generate_this_exact_202603191627.png" alt="RK Logo" class="brand-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="logo-badge-fallback" style="display: none;">RK</div>
                 </div>
-            </header>
+                <div class="brand-text">
+                    <h1>RK KNIT FAB</h1>
+                    <p>Engineered Knits • Trusted Quality</p>
+                </div>
+                <div class="counter-badge" id="pendingCount">0</div>
+            </div>
 
-            <section class="search-section">
-                <div class="search-container">
-                    <input type="text" id="searchInput" placeholder="Search across all lots..." oninput="applyFilters()">
-                    <div class="search-icon">🔍</div>
+            <!-- Stats Summary Strip -->
+            <div class="stats-strip">
+                <div class="stat-chip">
+                    <label>Showing</label>
+                    <span id="showingCount">0</span>
                 </div>
-            </section>
+                <div class="stat-chip">
+                    <label>Parties</label>
+                    <span id="partyCount">0</span>
+                </div>
+                <div class="stat-chip">
+                    <label>Dyeing Mills</label>
+                    <span id="dyeingCount">0</span>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search lot no, party, dyeing house, item, color..." oninput="applyFilters()">
+                <div class="search-icon">🔍</div>
+            </div>
 
             <!-- Filter Chips -->
-            <div class="chips-row">
-                <div class="filter-chip" id="partyChip" onclick="toggleDropdown('partyMenu', event)">
-                    <span>Party</span> <span style="font-size: 10px;">▼</span>
+            <div class="chips-scroll">
+                <div class="chip" id="partyChip" onclick="toggleDropdown('partyMenu', event)">
+                    <span>Party</span>
+                    <span style="font-size: 10px;">▼</span>
                     <div id="partyMenu" class="dropdown-menu hidden"></div>
                 </div>
-                <div class="filter-chip" id="dyeingChip" onclick="toggleDropdown('dyeingMenu', event)">
-                    <span>Dyeing House</span> <span style="font-size: 10px;">▼</span>
+                <div class="chip" id="dyeingChip" onclick="toggleDropdown('dyeingMenu', event)">
+                    <span>Dyeing House</span>
+                    <span style="font-size: 10px;">▼</span>
                     <div id="dyeingMenu" class="dropdown-menu hidden"></div>
                 </div>
+                <div class="chip" id="itemChip" onclick="toggleDropdown('itemMenu', event)">
+                    <span>Item</span>
+                    <span style="font-size: 10px;">▼</span>
+                    <div id="itemMenu" class="dropdown-menu hidden"></div>
+                </div>
             </div>
-        </div>
+        </header>
 
-        <!-- Dynamic Filter Status -->
-        <div id="filterInfoBar" class="filter-info-bar hidden">
-            <!-- Filter badges will appear here -->
-        </div>
+        <!-- Active Filter Status Bar -->
+        <div id="activeFiltersBar" class="active-filters-bar hidden"></div>
 
-        <main id="mainContent">
-            <div id="loader" class="loader-container">
+        <!-- Main Content List -->
+        <main class="main-content">
+            <div id="loader" class="loader-box">
                 <div class="spinner"></div>
-                <p>Connecting to Sheets...</p>
-            </div>
-            
-            <div id="lotList" class="lot-list">
-                <!-- Cards will be injected here via script.js -->
+                <p style="font-weight: 600;">Loading Shade Match Lots...</p>
             </div>
 
-            <div id="emptyState" class="empty-state hidden">
-                <div style="font-size: 64px; margin-bottom: 20px;">✅</div>
-                <h3>Dashboard Clear</h3>
-                <p>No lots pending for current filters.</p>
+            <div id="lotsList" class="lots-list"></div>
+
+            <div id="emptyState" class="empty-box hidden">
+                <div class="empty-icon">✨</div>
+                <h3>All Clear!</h3>
+                <p>No lots pending for Shade Match inspection.</p>
             </div>
         </main>
 
-        <footer>
-            <button class="refresh-btn" onclick="loadLots()">
-                <span>🔄</span> RELOAD DATA
+        <!-- Fixed Footer Actions -->
+        <footer class="footer-fixed">
+            <button class="btn-reload" onclick="loadLots()">
+                <span>🔄</span> RELOAD DASHBOARD
             </button>
         </footer>
     </div>
 
-    <!-- Feedback Toasts -->
-    <div id="toast" class="toast"></div>
+    <!-- Toast Notification -->
+    <div id="toast" class="toast-msg"></div>
 
     <script src="script.js"></script>
 </body>
