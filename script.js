@@ -318,53 +318,39 @@ function updateFilterUI() {
     }
 }
 
-async function updateStatus(rowIndex, status, sheetName) {
-    const actions = document.getElementById(`actions-${rowIndex}`);
+function updateStatus(rowIndex, status, sheetName) {
     const card = document.getElementById(`card-${rowIndex}`);
 
-    if (actions) {
-        actions.style.opacity = '0.4';
-        actions.style.pointerEvents = 'none';
-    }
-
-    // Optimistic UI Update: animate card exit immediately
+    // 1. INSTANT ANIMATION (0ms Latency) - Trigger WHOOSH swipe immediately!
     if (card) {
-        card.style.transform = 'scale(0.92) translateY(-6px)';
-        card.style.opacity = '0.3';
+        card.classList.add(status === 'pass' ? 'whoosh-pass' : 'whoosh-fail');
     }
 
-    try {
-        const updateUrl = `${API_URL}?action=update&rowIndex=${encodeURIComponent(rowIndex)}&status=${encodeURIComponent(status)}&sheet=${encodeURIComponent(sheetName)}`;
-        const response = await fetch(updateUrl);
-        const result = await response.json();
+    showToast(`Row #${rowIndex} marked as ${status.toUpperCase()} ${status === 'pass' ? '✅' : '❌'}`);
 
-        if (result.success) {
-            showToast(`Row #${rowIndex} marked as ${status.toUpperCase()} ✅`);
-            if (card) {
-                card.style.transform = 'scale(0.85) translateY(10px)';
-                card.style.opacity = '0';
+    // 2. INSTANT STATE & COUNTER UPDATE (200ms when animation completes)
+    setTimeout(() => {
+        allLots = allLots.filter(l => !(l.rowIndex === rowIndex && l.sheetName === sheetName));
+        updateSummaryStats();
+        populateDropdowns();
+        applyFilters();
+    }, 200);
+
+    // 3. SILENT ASYNCHRONOUS BACKGROUND SYNC (Non-blocking)
+    const updateUrl = `${API_URL}?action=update&rowIndex=${encodeURIComponent(rowIndex)}&status=${encodeURIComponent(status)}&sheet=${encodeURIComponent(sheetName)}`;
+    
+    fetch(updateUrl)
+        .then(res => res.json())
+        .then(result => {
+            if (!result.success) {
+                console.error(`Sync error for row ${rowIndex}:`, result.error);
+                showToast(`⚠️ Sync warning for row #${rowIndex}: ${result.error}`);
             }
-            setTimeout(() => {
-                allLots = allLots.filter(l => !(l.rowIndex === rowIndex && l.sheetName === sheetName));
-                updateSummaryStats();
-                populateDropdowns();
-                applyFilters();
-            }, 250);
-        } else {
-            throw new Error(result.error || 'Server error while setting status');
-        }
-    } catch (err) {
-        handleError(err.message);
-        // Revert card state on error
-        if (card) {
-            card.style.transform = 'none';
-            card.style.opacity = '1';
-        }
-        if (actions) {
-            actions.style.opacity = '1';
-            actions.style.pointerEvents = 'auto';
-        }
-    }
+        })
+        .catch(err => {
+            console.error(`Network error for row ${rowIndex}:`, err);
+            showToast(`⚠️ Connection warning saving row #${rowIndex}`);
+        });
 }
 
 function showLoader(show) {

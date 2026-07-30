@@ -593,3 +593,61 @@ body {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
+
+/* --- Ultra-Fast Whoosh Animations (GPU Accelerated) --- */
+@keyframes whooshPass {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+        box-shadow: 0 0 25px rgba(16, 185, 129, 0.5);
+    }
+    40% {
+        transform: translate3d(80px, -10px, 0) scale(0.96) rotate(3deg);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate3d(380px, -20px, 0) scale(0.75) rotate(8deg);
+        opacity: 0;
+        max-height: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-width: 0;
+    }
+}
+
+@keyframes whooshFail {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+        box-shadow: 0 0 25px rgba(225, 29, 72, 0.5);
+    }
+    40% {
+        transform: translate3d(-80px, -10px, 0) scale(0.96) rotate(-3deg);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate3d(-380px, -20px, 0) scale(0.75) rotate(-8deg);
+        opacity: 0;
+        max-height: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-width: 0;
+    }
+}
+
+.lot-card.whoosh-pass {
+    animation: whooshPass 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
+.lot-card.whoosh-fail {
+    animation: whooshFail 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
